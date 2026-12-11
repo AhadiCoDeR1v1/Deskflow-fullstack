@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeskFlow live ticket demo</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+    body { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { margin-bottom: .25rem; }
+    .hint { color: #687385; margin-top: 0; }
+    label { display: block; margin: 1rem 0 .25rem; font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; padding: .7rem; border: 1px solid #8792a2; border-radius: .4rem; }
+    button { margin: .75rem .5rem .75rem 0; padding: .65rem .9rem; border: 0; border-radius: .4rem; cursor: pointer; }
+    #status { font-weight: 700; }
+    #events { min-height: 12rem; padding: 1rem; border: 1px solid #8792a2; border-radius: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>DeskFlow live ticket demo</h1>
+  <p class="hint">Open this page in two browser windows and connect with users from the same tenant. Tokens stay in this page's memory.</p>
+  <label for="token">Access token</label>
+  <input id="token" type="password" autocomplete="off" placeholder="Paste a short-lived bearer access token">
+  <label for="ticketId">Ticket ID for room updates and resume</label>
+  <input id="ticketId" autocomplete="off" placeholder="Optional until a ticket is created">
+  <button id="connect">Connect / reconnect</button>
+  <button id="join">Join ticket and fetch snapshot</button>
+  <button id="disconnect">Disconnect</button>
+  <p>Status: <span id="status">disconnected</span></p>
+  <h2>Live events and acknowledgements</h2>
+  <pre id="events" aria-live="polite"></pre>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/demo/socket-demo.js"></script>
+</body>
+</html>
