@@ -1,0 +1,111 @@
+name: deskflow-fullstack
+
+# One command starts everything: docker compose up --build -d
+# Secrets come from the root .env file (copy .env.example). Nothing secret is committed.
+x-api-env: &api-env
+  NODE_ENV: production
+  PORT: 4000
+  MONGODB_URI: mongodb://mongo:27017/deskflow
+  REDIS_URL: redis://redis:6379
+  KAFKA_BROKERS: kafka:29092
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+  JWT_ACCESS_TTL: 15m
+  JWT_REFRESH_TTL_DAYS: 30
+  CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:3000}
+  TRUST_PROXY: 'true'
+  SEED_PASSWORD: ${SEED_PASSWORD:-DemoPass123!}
+  FAIL_NOTIFY: 'false'
+
+services:
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    ports: ['127.0.0.1:27017:27017']
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    ports: ['127.0.0.1:6379:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: CONTROLLER://0.0.0.0:9093,BROKER://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: BROKER://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,BROKER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: BROKER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+    volumes: [kafka-data:/var/lib/kafka/data]
+    healthcheck:
+      test: ['CMD-SHELL', '/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --list >/dev/null 2>&1']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment: *api-env
+    ports: ['127.0.0.1:4000:4000']
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4000/health/live').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  notification-service:
+    build: ./backend
+    restart: unless-stopped
+    environment: *api-env
+    command: ['node', 'consumers/notification-service.js']
+    depends_on:
+      api: { condition: service_healthy }
+
+  audit-service:
+    build: ./backend
+    restart: unless-stopped
+    environment: *api-env
+    command: ['node', 'consumers/audit-service.js']
+    depends_on:
+      api: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_SOCKET_URL: http://localhost:4000
+        API_URL: http://api:4000
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:4000
+    ports: ['127.0.0.1:3000:3000']
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  mongo-data:
+  kafka-data:
