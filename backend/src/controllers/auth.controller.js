@@ -1,6 +1,7 @@
 const { readEnv } = require('../config/env');
 const { AppError } = require('../errors/app-error');
 const User = require('../models/user.model');
+const Tenant = require('../models/tenant.model');
 const authService = require('../services/auth.service');
 
 function refreshCookieOptions() {
@@ -48,9 +49,14 @@ async function logout(req, res) {
 }
 
 async function me(req, res) {
-  const user = await User.findById(req.auth.userId);
+  const [user, tenant] = await Promise.all([User.findById(req.auth.userId), Tenant.findById(req.auth.tenantId).select('name slug')]);
   if (!user || !user.active) throw new AppError(401, 'ACCOUNT_UNAVAILABLE', 'The account is unavailable.');
-  res.status(200).json({ data: { id: String(user._id), name: user.name, email: user.email, role: user.role } });
+  res.status(200).json({
+    data: {
+      id: String(user._id), name: user.name, email: user.email, role: user.role,
+      tenant: tenant ? { id: String(tenant._id), name: tenant.name, slug: tenant.slug } : null
+    }
+  });
 }
 
 module.exports = { register, login, refresh, logout, me };

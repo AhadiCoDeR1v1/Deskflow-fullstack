@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Ticket = require('../models/ticket.model');
 const Comment = require('../models/comment.model');
 const Tenant = require('../models/tenant.model');
@@ -145,9 +146,13 @@ async function deleteTicket(req, res) {
 }
 
 async function ticketStats(req, res) {
-  const key = cacheKey(req.auth.tenantId, 'stats', req.auth.role);
+  const scope = req.auth.role === 'customer' ? `customer:${req.auth.userId}` : 'staff';
+  const key = cacheKey(req.auth.tenantId, 'stats', scope);
   const result = await getOrSet(res, key, async () => {
-    const grouped = await Ticket.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]);
+    // The tenant plugin prepends { tenantId } to every aggregate; customers are narrowed to their own tickets.
+    const pipeline = [{ $group: { _id: '$status', count: { $sum: 1 } } }];
+    if (req.auth.role === 'customer') pipeline.unshift({ $match: { createdById: new mongoose.Types.ObjectId(req.auth.userId) } });
+    const grouped = await Ticket.aggregate(pipeline);
     const counts = { open: 0, in_progress: 0, resolved: 0, closed: 0 };
     for (const row of grouped) counts[row._id] = row.count;
     return { data: { counts, total: Object.values(counts).reduce((sum, count) => sum + count, 0) } };
