@@ -1,4 +1,4 @@
-﻿import nextJest from 'next/jest.js';
+import nextJest from 'next/jest.js';
 
 // next/jest wires up SWC, CSS/image mocks and the .env files the same way the app uses them.
 const createJestConfig = nextJest({ dir: './' });
@@ -8,7 +8,8 @@ const config = {
   testEnvironment: 'jsdom',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
-  testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/.next/', '<rootDir>/e2e/'],
+  // Unit tests live in src/; Playwright specs in e2e/ are run by Playwright, not Jest.
+  roots: ['<rootDir>/src'],
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts'],
 };
 
