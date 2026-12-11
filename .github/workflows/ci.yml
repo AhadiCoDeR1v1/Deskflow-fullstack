@@ -69,7 +69,6 @@ jobs:
       KAFKA_BROKERS: disabled
       JWT_ACCESS_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
       CLIENT_ORIGIN: http://localhost:3000
-      PORT: 4000
       SEED_PASSWORD: DemoPass123!
       # Frontend configuration.
       API_URL: http://localhost:4000
@@ -84,7 +83,7 @@ jobs:
         run: |
           npm ci
           node scripts/seed.js
-          nohup node src/server.js > api.log 2>&1 &
+          PORT=4000 nohup node src/server.js > api.log 2>&1 &
           npx --yes wait-on@8.0.1 http://localhost:4000/health/live --timeout 60000
       - name: Newman – Postman collection
         run: npx --yes newman@6.2.1 run postman/DeskFlow-Lab4.postman_collection.json -e postman/local.postman_environment.json
@@ -95,7 +94,7 @@ jobs:
         run: |
           npm ci
           npm run build
-          nohup npm start > web.log 2>&1 &
+          nohup npx next start -p 3000 > web.log 2>&1 &
           npx --yes wait-on@8.0.1 http://localhost:3000 --timeout 60000
       - name: Playwright
         working-directory: frontend
