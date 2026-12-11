@@ -15,8 +15,8 @@ Demo accounts (after seeding): company `acme` or `globex`, users `admin@`, `agen
 ## Start everything (Docker, 5 commands)
 
 ```bash
-git clone https://github.com/AhadiCoDeR1v1/deskflow-fullstack.git
-cd deskflow-fullstack
+git clone https://github.com/AhadiCoDeR1v1/Deskflow-fullstack.git
+cd Deskflow-fullstack
 cp .env.example .env        # then put a long random value in JWT_ACCESS_SECRET
 docker compose up --build -d
 docker compose exec api npm run seed
