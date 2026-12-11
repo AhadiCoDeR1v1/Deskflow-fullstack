@@ -13,12 +13,22 @@ async function start() {
   const env = readEnv();
   await connectMongo(env.MONGODB_URI);
 
-  configureRedis(env.REDIS_URL);
-  void connectRedis();
+  // Free hosting tiers may not offer Redis or Kafka. Setting either URL to "disabled" skips it;
+  // the API keeps working and /health/ready reports "degraded" for the missing dependency.
+  if (env.REDIS_URL !== 'disabled') {
+    configureRedis(env.REDIS_URL);
+    void connectRedis();
+  } else {
+    logger.warn('Redis disabled by configuration; cache and login limiter are bypassed');
+  }
 
-  configureKafka(env.KAFKA_BROKERS);
-  await connectKafka();
-  startKafkaReconnect();
+  if (env.KAFKA_BROKERS !== 'disabled') {
+    configureKafka(env.KAFKA_BROKERS);
+    await connectKafka();
+    startKafkaReconnect();
+  } else {
+    logger.warn('Kafka disabled by configuration; domain events are not published');
+  }
 
   const server = http.createServer(app);
   attachSocketServer(server, { origin: env.CLIENT_ORIGIN.split(',').map((value) => value.trim()) });

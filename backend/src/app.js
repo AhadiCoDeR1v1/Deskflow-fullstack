@@ -14,6 +14,11 @@ const app = express();
 const env = readEnv();
 
 app.disable('x-powered-by');
+// The Next.js server calls this API on behalf of browsers and forwards the client IP in X-Forwarded-For.
+// Trusting that hop keeps the per-IP login limit per user instead of per frontend server.
+const trustProxy = env.TRUST_PROXY;
+app.set('trust proxy', trustProxy === 'true' ? true : trustProxy === 'false' ? false
+  : /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_ORIGIN.split(',').map((value) => value.trim()), credentials: true }));
 

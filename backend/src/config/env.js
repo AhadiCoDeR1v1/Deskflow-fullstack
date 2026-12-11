@@ -10,7 +10,8 @@ const envSchema = z.object({
   JWT_ACCESS_TTL: z.string().default('15m'),
   JWT_REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
   CLIENT_ORIGIN: z.string().default('http://localhost:3000'),
-  FAIL_NOTIFY: z.string().default('false')
+  FAIL_NOTIFY: z.string().default('false'),
+  TRUST_PROXY: z.string().default('loopback')
 });
 
 function readEnv(source = process.env) {

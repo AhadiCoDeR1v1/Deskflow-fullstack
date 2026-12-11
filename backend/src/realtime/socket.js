@@ -43,7 +43,7 @@ async function canReadTicket(user, ticketId) {
 function attachSocketServer(httpServer, options = {}) {
   const env = readEnv();
   const io = new Server(httpServer, {
-    cors: { origin: options.origin || [env.CLIENT_ORIGIN], credentials: true }
+    cors: { origin: options.origin || env.CLIENT_ORIGIN.split(',').map((value) => value.trim()), credentials: true }
   });
   setSocketServer(io);
 
