@@ -30,7 +30,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </p>
       ) : null}
       <PageHeader
-        title={`Hello, ${session.name.split(' ')[0]}`}
+        title={`Welcome back, ${session.name}`}
         description={`Overview of ${scope}. Rendered on the server at ${new Date().toLocaleTimeString('en-GB')}.`}
         actions={<Link href="/tickets" className="btn-primary">{session.role === 'customer' ? 'New ticket' : 'Open ticket queue'}</Link>}
       />
